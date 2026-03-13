@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Suite</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow:wght@300;400;600;800&display=swap" rel="stylesheet">
+<script src="https://js.puter.com/v2/"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c10;--surface:#0d1117;--surface2:#161b22;
+  --border:#21262d;--border2:#30363d;
+  --a1:#00d4ff;--a2:#7ee787;--a3:#f78166;--a4:#d2a8ff;
+  --text:#c9d1d9;--muted:#8b949e;
+}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* HEADER */
+header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:50px;background:var(--surface);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:8px;font-family:'Space Mono',monospace;font-size:14px;font-weight:700;color:var(--a1);text-shadow:0 0 20px rgba(0,212,255,0.5)}
+.logo-box{width:26px;height:26px;background:linear-gradient(135deg,var(--a1),var(--a4));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.server-pill{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:12px;font-size:10px;font-family:'Space Mono',monospace;border:1px solid rgba(126,231,135,0.3);background:rgba(126,231,135,0.08);color:var(--a2)}
+.server-pill.err{border-color:rgba(247,129,102,0.3);background:rgba(247,129,102,0.08);color:var(--a3)}
+.pulse{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pa 2s infinite}
+@keyframes pa{0%,100%{opacity:1}50%{opacity:0.3}}
+.stats-btn{padding:4px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-family:'Barlow',sans-serif;font-size:11px;cursor:pointer;transition:.2s}
+.stats-btn:hover{color:var(--text);border-color:var(--a1)}
+
+/* NAV */
+nav{position:relative;z-index:10;display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;gap:2px}
+.tab{padding:9px 16px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:.2s;display:flex;align-items:center;gap:6px;font-family:'Barlow',sans-serif}
+.tab:hover{color:var(--text)}
+.tab.a0.active{color:var(--a1);border-bottom-color:var(--a1)}
+.tab.a1.active{color:var(--a2);border-bottom-color:var(--a2)}
+.tab.a2.active{color:var(--a3);border-bottom-color:var(--a3)}
+.tab.a3.active{color:var(--a4);border-bottom-color:var(--a4)}
+.tab.a4.active{color:#ffd700;border-bottom-color:#ffd700}
+
+/* MAIN */
+main{position:relative;z-index:1;flex:1;overflow:hidden}
+.view{display:none;height:100%}
+.view.active{display:flex;flex-direction:column;height:100%}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:7px;padding:7px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap;flex-shrink:0}
+.upload-btn{display:flex;align-items:center;gap:5px;padding:5px 12px;background:var(--surface2);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-size:11px;font-family:'Barlow',sans-serif;cursor:pointer;transition:.2s;white-space:nowrap}
+.upload-btn:hover{border-color:var(--a1);color:var(--a1)}
+.fname{font-family:'Space Mono',monospace;font-size:10px;color:var(--a1);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sep{width:1px;height:18px;background:var(--border2)}
+.op-btn{padding:4px 11px;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-family:'Barlow',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:.2s}
+.op-btn:hover,.op-btn.sel{background:rgba(0,212,255,0.1);border-color:var(--a1);color:var(--a1)}
+.op-btn.fix:hover,.op-btn.fix.sel{background:rgba(247,129,102,0.1);border-color:var(--a3);color:var(--a3)}
+.op-btn.sum:hover,.op-btn.sum.sel{background:rgba(126,231,135,0.1);border-color:var(--a2);color:var(--a2)}
+.op-btn.gen:hover,.op-btn.gen.sel{background:rgba(210,168,255,0.1);border-color:var(--a4);color:var(--a4)}
+.cinp{flex:1;min-width:120px;padding:4px 9px;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;color:var(--text);font-family:'Space Mono',monospace;font-size:11px;outline:none}
+.cinp:focus{border-color:var(--a1)}
+.cinp::placeholder{color:var(--muted)}
+.run-btn{padding:5px 16px;background:linear-gradient(135deg,var(--a1),#0099cc);border:none;border-radius:5px;color:#000;font-family:'Barlow',sans-serif;font-size:12px;font-weight:800;cursor:pointer;transition:.2s;white-space:nowrap}
+.run-btn:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(0,212,255,0.35)}
+.run-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.dl-btn{padding:5px 12px;background:rgba(126,231,135,0.12);border:1px solid rgba(126,231,135,0.35);border-radius:5px;color:var(--a2);font-family:'Barlow',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:.2s;display:none}
+.dl-btn.show{display:block}
+.dl-btn:hover{background:rgba(126,231,135,0.2)}
+.save-btn{padding:5px 12px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);border-radius:5px;color:var(--a1);font-family:'Barlow',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:.2s;display:none}
+.save-btn.show{display:block}
+.save-btn:hover{background:rgba(0,212,255,0.2)}
+
+/* SPLIT */
+.split{display:flex;flex:1;overflow:hidden}
+.pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.pane+.pane{border-left:1px solid var(--border)}
+.pane-hdr{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.pane-title{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);font-weight:600}
+.badge{font-family:'Space Mono',monospace;font-size:9px;padding:2px 6px;border-radius:3px}
+.b1{background:rgba(0,212,255,0.1);color:var(--a1);border:1px solid rgba(0,212,255,0.2)}
+.b2{background:rgba(126,231,135,0.1);color:var(--a2);border:1px solid rgba(126,231,135,0.2)}
+.b3{background:rgba(247,129,102,0.1);color:var(--a3);border:1px solid rgba(247,129,102,0.2)}
+.b4{background:rgba(210,168,255,0.1);color:var(--a4);border:1px solid rgba(210,168,255,0.2)}
+
+textarea.code{flex:1;width:100%;padding:14px;background:transparent;border:none;outline:none;color:var(--text);font-family:'Space Mono',monospace;font-size:11.5px;line-height:1.8;resize:none;tab-size:2}
+textarea.code::placeholder{color:#2d3748}
+.outbox{flex:1;padding:14px;overflow-y:auto;font-family:'Space Mono',monospace;font-size:11.5px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#2a3444;font-size:12px;font-family:'Barlow',sans-serif}
+.empty-icon{font-size:28px;opacity:.35}
+
+/* LOADER */
+.loader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:100%}
+.dots{display:flex;gap:5px}
+.dots span{width:7px;height:7px;border-radius:50%;animation:db 1.4s ease-in-out infinite}
+.dots span:nth-child(1){background:var(--a1)}
+.dots span:nth-child(2){background:var(--a4);animation-delay:.2s}
+.dots span:nth-child(3){background:var(--a3);animation-delay:.4s}
+@keyframes db{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+.loader-txt{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)}
+
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.chat-sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.chat-sidebar-hdr{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.chat-sidebar-hdr span{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600}
+.new-chat-btn{padding:3px 8px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);border-radius:4px;color:var(--a1);font-size:10px;cursor:pointer;font-family:'Barlow',sans-serif;font-weight:600;transition:.2s}
+.new-chat-btn:hover{background:rgba(0,212,255,0.2)}
+.chat-list{flex:1;overflow-y:auto;padding:6px}
+.chat-item{padding:8px 10px;border-radius:6px;cursor:pointer;transition:.2s;margin-bottom:2px}
+.chat-item:hover{background:var(--surface2)}
+.chat-item.active{background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15)}
+.chat-item-title{font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.chat-item-meta{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace}
+.chat-item-del{float:right;color:var(--a3);font-size:10px;cursor:pointer;opacity:0;transition:.2s}
+.chat-item:hover .chat-item-del{opacity:1}
+.chat-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:10px;animation:mi .25s ease}
+@keyframes mi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.avatar.ai{background:linear-gradient(135deg,var(--a1),var(--a4));color:#000}
+.avatar.user{background:linear-gradient(135deg,var(--a2),#00aa55);color:#000}
+.bubble{max-width:72%;padding:9px 12px;border-radius:10px;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.ai .bubble{background:var(--surface2);border:1px solid var(--border);border-top-left-radius:2px;color:var(--text)}
+.msg.user .bubble{background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.22);border-top-right-radius:2px}
+.chat-input-area{padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end}
+.chat-ta{flex:1;padding:9px 12px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'Barlow',sans-serif;font-size:12px;line-height:1.5;resize:none;outline:none;min-height:38px;max-height:100px;transition:border-color .2s}
+.chat-ta:focus{border-color:var(--a2)}
+.chat-ta::placeholder{color:var(--muted)}
+.send-btn{width:38px;height:38px;background:linear-gradient(135deg,var(--a2),#00aa55);border:none;border-radius:8px;color:#000;font-size:16px;cursor:pointer;transition:.2s;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.send-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(126,231,135,0.4)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* CSV */
+.csv-body{display:flex;flex:1;overflow:hidden}
+.csv-left{width:56%;display:flex;flex-direction:column;border-right:1px solid var(--border);overflow:hidden}
+.csv-right{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.table-wrap{flex:1;overflow:auto}
+.csv-table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:10.5px}
+.csv-table th{padding:7px 10px;background:var(--surface2);color:var(--a4);border-bottom:1px solid var(--border2);text-align:left;white-space:nowrap;position:sticky;top:0;font-size:9px;text-transform:uppercase;letter-spacing:.5px}
+.csv-table td{padding:5px 10px;border-bottom:1px solid var(--border);color:var(--text);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csv-table tr:hover td{background:rgba(255,255,255,0.02)}
+.ask-row{display:flex;gap:7px;padding:8px 12px;border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.ask-inp{flex:1;padding:6px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:'Barlow',sans-serif;font-size:12px;outline:none}
+.ask-inp:focus{border-color:var(--a4)}
+.ask-inp::placeholder{color:var(--muted)}
+.ask-btn{padding:6px 16px;background:linear-gradient(135deg,var(--a4),#9050cc);border:none;border-radius:5px;color:#000;font-family:'Barlow',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+.ask-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(210,168,255,0.4)}
+.ask-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* HISTORY VIEW */
+.history-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.history-toolbar{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.filter-btn{padding:4px 12px;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-family:'Barlow',sans-serif;font-size:11px;cursor:pointer;transition:.2s}
+.filter-btn:hover,.filter-btn.active{border-color:var(--a1);color:var(--a1);background:rgba(0,212,255,0.08)}
+.clear-btn{margin-left:auto;padding:4px 12px;border-radius:4px;border:1px solid rgba(247,129,102,0.3);background:rgba(247,129,102,0.08);color:var(--a3);font-family:'Barlow',sans-serif;font-size:11px;cursor:pointer;transition:.2s}
+.clear-btn:hover{background:rgba(247,129,102,0.15)}
+.history-list{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.h-entry{padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;transition:.2s}
+.h-entry:hover{border-color:var(--border2)}
+.h-top{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.h-tool{font-size:9px;padding:2px 7px;border-radius:3px;font-family:'Space Mono',monospace;font-weight:700;text-transform:uppercase}
+.h-op{font-size:11px;color:var(--text);font-weight:600}
+.h-file{font-size:10px;color:var(--a1);font-family:'Space Mono',monospace}
+.h-preview{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-time{font-size:9px;color:var(--muted);margin-left:auto;white-space:nowrap}
+
+/* STATS MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:24px;width:400px;max-width:90vw}
+.modal h3{font-size:15px;font-weight:800;color:var(--a1);margin-bottom:16px;font-family:'Space Mono',monospace}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-box{padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.stat-val{font-size:22px;font-weight:800;color:var(--text);font-family:'Space Mono',monospace}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+.close-modal{width:100%;padding:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-family:'Barlow',sans-serif;font-size:13px;cursor:pointer;transition:.2s}
+.close-modal:hover{color:var(--text);border-color:var(--a1)}
+
+/* STATUS BAR */
+.statusbar{display:flex;align-items:center;justify-content:space-between;padding:3px 14px;background:var(--surface);border-top:1px solid var(--border);flex-shrink:0}
+.sb-txt{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.sd{width:5px;height:5px;border-radius:50%}
+.sd.ok{background:var(--a2)}
+.sd.busy{background:var(--a3);animation:pa 1s infinite}
+.sd.err{background:var(--a3)}
+
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-box">⚡</div>AI SUITE</div>
+  <div class="hdr-right">
+    <div class="server-pill err" id="server-pill"><div class="pulse"></div><span id="server-txt">Connecting…</span></div>
+    <button class="stats-btn" onclick="openStats()">📊 Stats</button>
+  </div>
+</header>
+
+<nav>
+  <button class="tab a0 active" onclick="switchTab(0)">📝 File Editor</button>
+  <button class="tab a1" onclick="switchTab(1)">💬 Chatbot</button>
+  <button class="tab a2" onclick="switchTab(2)">🔧 Code Fixer</button>
+  <button class="tab a3" onclick="switchTab(3)">📊 CSV Analyzer</button>
+  <button class="tab a4" onclick="switchTab(4)">🕒 History</button>
+</nav>
+
+<main>
+
+<!-- ═══ VIEW 0: FILE EDITOR ═══ -->
+<div class="view active" id="v0">
+  <div class="toolbar">
+    <label class="upload-btn">📂 Open File<input type="file" id="fe-file" style="display:none" accept=".txt,.js,.py,.html,.css,.json,.md,.ts,.jsx,.tsx" onchange="loadFEFile(this)"></label>
+    <span class="fname" id="fe-fname">no file</span>
+    <div class="sep"></div>
+    <button class="op-btn sel" id="op-edit" onclick="selOp('edit')">✏️ Edit</button>
+    <button class="op-btn fix" id="op-fix" onclick="selOp('fix')">🔨 Fix Bugs</button>
+    <button class="op-btn sum" id="op-sum" onclick="selOp('sum')">📋 Summarize</button>
+    <button class="op-btn gen" id="op-gen" onclick="selOp('gen')">✨ Generate</button>
+    <div class="sep"></div>
+    <input class="cinp" id="fe-prompt" placeholder="Custom instruction…">
+    <button class="run-btn" id="fe-run" onclick="runFE()" disabled>▶ Run</button>
+    <button class="dl-btn" id="fe-dl" onclick="dlFE()">⬇ Download</button>
+    <button class="save-btn" id="fe-save" onclick="saveFE()">💾 Auto-Save</button>
+  </div>
+  <div class="split">
+    <div class="pane">
+      <div class="pane-hdr"><span class="pane-title">Input</span><span class="badge b1" id="fe-lang">TXT</span></div>
+      <textarea class="code" id="fe-inp" placeholder="Paste code/text or open a file…" oninput="document.getElementById('fe-run').disabled=!this.value.trim()"></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-hdr"><span class="pane-title">AI Output</span><span class="badge b2">RESULT</span></div>
+      <div class="outbox" id="fe-out"><div class="empty"><div class="empty-icon">⚡</div><span>Output appears here</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VIEW 1: CHATBOT ═══ -->
+<div class="view" id="v1">
+  <div style="display:flex;flex:1;overflow:hidden">
+    <div class="chat-sidebar">
+      <div class="chat-sidebar-hdr">
+        <span>Chats</span>
+        <button class="new-chat-btn" onclick="newChat()">+ New</button>
+      </div>
+      <div class="chat-list" id="chat-list"></div>
+    </div>
+    <div class="chat-main">
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="msg ai"><div class="avatar ai">🤖</div><div class="bubble">Hey! I'm your unlimited AI — ask me anything. Your chats are automatically saved.</div></div>
+      </div>
+      <div class="chat-input-area">
+        <textarea class="chat-ta" id="chat-inp" placeholder="Ask anything… (Enter to send)" rows="1" onkeydown="chatKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="chat-send" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VIEW 2: CODE FIXER ═══ -->
+<div class="view" id="v2">
+  <div class="toolbar">
+    <label class="upload-btn">📂 Open Code<input type="file" id="cf-file" style="display:none" accept=".js,.py,.html,.css,.ts,.jsx,.tsx,.java,.cpp,.c,.php" onchange="loadCFFile(this)"></label>
+    <span class="fname" id="cf-fname">no file</span>
+    <div class="sep"></div>
+    <select class="cinp" id="cf-lang" style="flex:0;width:120px" onchange="document.getElementById('cf-badge').textContent=this.value.slice(0,5).toUpperCase()">
+      <option>JavaScript</option><option>Python</option><option>HTML</option><option>CSS</option>
+      <option>TypeScript</option><option>Java</option><option>C++</option><option>PHP</option>
+    </select>
+    <input class="cinp" id="cf-desc" placeholder="Describe the bug (optional)…">
+    <button class="run-btn" style="background:linear-gradient(135deg,var(--a3),#c0392b)" id="cf-run" onclick="runCF()">🔧 Fix Code</button>
+    <button class="dl-btn" id="cf-dl" onclick="dlCF()">⬇ Download</button>
+    <button class="save-btn" id="cf-save" onclick="saveCF()">💾 Auto-Save</button>
+  </div>
+  <div class="split">
+    <div class="pane">
+      <div class="pane-hdr"><span class="pane-title">Broken Code</span><span class="badge b3" id="cf-badge">JS</span></div>
+      <textarea class="code" id="cf-code" placeholder="Paste broken code here…"></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-hdr"><span class="pane-title">Fixed Code + Explanation</span><span class="badge b2">FIXED</span></div>
+      <div class="outbox" id="cf-out"><div class="empty"><div class="empty-icon">🔧</div><span>Fixed code appears here</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VIEW 3: CSV ANALYZER ═══ -->
+<div class="view" id="v3">
+  <div class="toolbar">
+    <label class="upload-btn">📂 Open CSV<input type="file" id="csv-file" style="display:none" accept=".csv" onchange="loadCSV(this)"></label>
+    <span class="fname" id="csv-fname">no file</span>
+    <div class="sep"></div>
+    <span style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace" id="csv-info">0 rows · 0 cols</span>
+    <button class="run-btn" style="margin-left:auto;background:linear-gradient(135deg,var(--a4),#9050cc)" id="csv-auto" onclick="autoAnalyze()" disabled>🔍 Auto Analyze</button>
+  </div>
+  <div class="csv-body">
+    <div class="csv-left">
+      <div class="pane-hdr"><span class="pane-title">Data Preview</span><span class="badge b4">CSV</span></div>
+      <div class="table-wrap" id="csv-tbl"><div class="empty" style="height:100%"><div class="empty-icon">📊</div><span>Load a CSV file</span></div></div>
+      <div class="ask-row">
+        <input class="ask-inp" id="csv-q" placeholder="Ask about your data… e.g. What's the average of column X?" onkeydown="if(event.key==='Enter')askCSV()">
+        <button class="ask-btn" id="csv-ask" onclick="askCSV()" disabled>Ask AI</button>
+      </div>
+    </div>
+    <div class="csv-right">
+      <div class="pane-hdr"><span class="pane-title">AI Analysis</span><span class="badge b4">INSIGHTS</span></div>
+      <div class="outbox" id="csv-out"><div class="empty" style="height:100%"><div class="empty-icon">💡</div><span>Insights appear here</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VIEW 4: HISTORY ═══ -->
+<div class="view" id="v4">
+  <div class="history-wrap">
+    <div class="history-toolbar">
+      <span style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace">Filter:</span>
+      <button class="filter-btn active" onclick="filterHistory('all',this)">All</button>
+      <button class="filter-btn" onclick="filterHistory('editor',this)">📝 Editor</button>
+      <button class="filter-btn" onclick="filterHistory('chat',this)">💬 Chat</button>
+      <button class="filter-btn" onclick="filterHistory('codefixer',this)">🔧 Code Fixer</button>
+      <button class="filter-btn" onclick="filterHistory('csv',this)">📊 CSV</button>
+      <button class="clear-btn" onclick="clearHistory()">🗑 Clear All</button>
+    </div>
+    <div class="history-list" id="history-list"><div class="empty" style="height:200px"><div class="empty-icon">🕒</div><span>No history yet</span></div></div>
+  </div>
+</div>
+
+</main>
+
+<div class="statusbar">
+  <div class="sb-txt"><div class="sd ok" id="sd"></div><span id="sm">Ready</span></div>
+  <div class="sb-txt">⚡ Puter Unlimited · Node.js Backend · Auto-Save ON</div>
+</div>
+
+<!-- STATS MODAL -->
+<div class="modal-overlay" id="stats-modal">
+  <div class="modal">
+    <h3>📊 Suite Stats</h3>
+    <div class="stat-grid" id="stat-grid"></div>
+    <button class="close-modal" onclick="closeStats()">Close</button>
+  </div>
+</div>
+
+<script>
+// ── API base ──
+const API = '';  // same origin
+
+// ── State ──
+let feOp = 'edit', feResult = '', feFileName = 'result.txt';
+let cfResult = '', cfFileName = 'fixed.js';
+let csvHeaders = [], csvData = [], csvResult = '';
+let chatHistory = [], currentChatId = null;
+let allHistory = [];
+
+// ═══════════════════════
+// SERVER STATUS
+// ═══════════════════════
+async function checkServer() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    const pill = document.getElementById('server-pill');
+    pill.className = 'server-pill';
+    document.getElementById('server-txt').textContent = `Backend OK · ${d.uptime}`;
+    setStatus('Backend connected ✓');
+    loadChatList();
+    loadHistory();
+  } catch(e) {
+    document.getElementById('server-pill').className = 'server-pill err';
+    document.getElementById('server-txt').textContent = 'Backend offline';
+    setStatus('Backend offline — run server.js', false);
+  }
+}
+
+// ═══════════════════════
+// UTILS
+// ═══════════════════════
+function setStatus(msg, busy) {
+  document.getElementById('sm').textContent = msg;
+  document.getElementById('sd').className = 'sd ' + (busy === true ? 'busy' : busy === false ? 'err' : 'ok');
+}
+
+function loaderHTML(msg='Processing…') {
+  return `<div class="loader"><div class="dots"><span></span><span></span><span></span></div><div class="loader-txt">${msg}</div></div>`;
+}
+
+function escH(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function switchTab(i) {
+  document.querySelectorAll('.view').forEach((v,j) => v.classList.toggle('active',i===j));
+  document.querySelectorAll('.tab').forEach((t,j) => t.classList.toggle('active',i===j));
+  if(i===4) loadHistory();
+}
+
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+
+async function logHistory(tool, operation, inputPreview, outputPreview, filename) {
+  try {
+    await fetch('/api/history', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({tool, operation, inputPreview, outputPreview, filename})
+    });
+  } catch(e) {}
+}
+
+// ═══════════════════════
+// FILE EDITOR
+// ═══════════════════════
+function loadFEFile(input) {
+  const f = input.files[0]; if(!f) return;
+  feFileName = f.name;
+  document.getElementById('fe-fname').textContent = f.name;
+  document.getElementById('fe-lang').textContent = f.name.split('.').pop().toUpperCase().slice(0,5);
+  new FileReader().onload = e => { document.getElementById('fe-inp').value = e.target.result; document.getElementById('fe-run').disabled = false; };
+  const fr = new FileReader(); fr.onload = e => { document.getElementById('fe-inp').value = e.target.result; document.getElementById('fe-run').disabled = false; }; fr.readAsText(f);
+}
+
+function selOp(op) {
+  feOp = op;
+  ['edit','fix','sum','gen'].forEach(o => document.getElementById('op-'+o).classList.toggle('sel', o===op));
+}
+
+async function runFE() {
+  const content = document.getElementById('fe-inp').value.trim();
+  const custom = document.getElementById('fe-prompt').value.trim();
+  if(!content && feOp!=='gen') { alert('Add some content first.'); return; }
+
+  const prompts = {
+    edit: `Rewrite and improve this content. Fix issues, improve clarity and quality:\n\n${content}`,
+    fix:  `Fix all bugs and errors in this code. Return fixed code with a brief change log:\n\n${content}`,
+    sum:  `Summarize this content concisely. Extract key points and important details:\n\n${content}`,
+    gen:  `Generate high-quality content based on: ${content || 'Create something creative and useful.'}`
+  };
+
+  const prompt = custom ? `${custom}\n\n${content}` : prompts[feOp];
+  const out = document.getElementById('fe-out');
+  out.innerHTML = loaderHTML('AI is working…');
+  document.getElementById('fe-run').disabled = true;
+  setStatus('Processing…', true);
+
+  try {
+    const res = await puter.ai.chat(prompt);
+    feResult = typeof res === 'string' ? res : (res.message?.content || JSON.stringify(res));
+    out.textContent = feResult;
+    document.getElementById('fe-dl').classList.add('show');
+    document.getElementById('fe-save').classList.add('show');
+    setStatus('Done ✓');
+    logHistory('editor', feOp, content.slice(0,100), feResult.slice(0,100), feFileName);
+  } catch(e) {
+    out.textContent = 'Error: ' + (e.message || JSON.stringify(e));
+    setStatus('Error', false);
+  }
+  document.getElementById('fe-run').disabled = false;
+}
+
+function dlFE() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([feResult],{type:'text/plain'}));
+  a.download = 'ai_' + feFileName; a.click();
+}
+
+async function saveFE() {
+  try {
+    const r = await fetch('/api/save-file', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:feResult,filename:feFileName,tool:'editor',originalFile:feFileName})});
+    const d = await r.json();
+    if(d.success) { setStatus('Saved to: ' + d.path); alert('✅ Saved to:\n' + d.path); }
+  } catch(e) { alert('Save failed. Is the server running?'); }
+}
+
+// ═══════════════════════
+// CHATBOT
+// ═══════════════════════
+async function loadChatList() {
+  try {
+    const r = await fetch('/api/chats');
+    const chats = await r.json();
+    const list = document.getElementById('chat-list');
+    if(!chats.length) { list.innerHTML = '<div style="padding:12px;font-size:10px;color:var(--muted);text-align:center">No saved chats</div>'; return; }
+    list.innerHTML = chats.map(c => `
+      <div class="chat-item ${c.id===currentChatId?'active':''}" onclick="loadChat('${c.id}')">
+        <div style="display:flex;align-items:start;justify-content:space-between">
+          <div class="chat-item-title">${escH(c.title)}</div>
+          <span class="chat-item-del" onclick="event.stopPropagation();deleteChat('${c.id}')">✕</span>
+        </div>
+        <div class="chat-item-meta">${c.messageCount} msgs · ${new Date(c.updatedAt).toLocaleDateString()}</div>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+async function loadChat(id) {
+  try {
+    const r = await fetch('/api/chats/' + id);
+    const chat = await r.json();
+    currentChatId = id;
+    chatHistory = chat.messages;
+    const msgs = document.getElementById('chat-msgs');
+    msgs.innerHTML = '';
+    chatHistory.forEach(m => appendMsg(m.role === 'user' ? 'user' : 'ai', m.content));
+    loadChatList();
+  } catch(e) {}
+}
+
+function newChat() {
+  currentChatId = null;
+  chatHistory = [];
+  const msgs = document.getElementById('chat-msgs');
+  msgs.innerHTML = '<div class="msg ai"><div class="avatar ai">🤖</div><div class="bubble">New conversation started! Ask me anything.</div></div>';
+}
+
+async function deleteChat(id) {
+  if(!confirm('Delete this chat?')) return;
+  await fetch('/api/chats/' + id, {method:'DELETE'});
+  if(currentChatId === id) newChat();
+  loadChatList();
+}
+
+function chatKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();} }
+
+async function sendChat() {
+  const inp = document.getElementById('chat-inp');
+  const msg = inp.value.trim(); if(!msg) return;
+  inp.value = ''; inp.style.height = 'auto';
+  appendMsg('user', msg);
+  chatHistory.push({role:'user', content: msg});
+  document.getElementById('chat-send').disabled = true;
+  setStatus('AI thinking…', true);
+
+  const tid = 'typing-' + Date.now();
+  const msgs = document.getElementById('chat-msgs');
+  msgs.innerHTML += `<div class="msg ai" id="${tid}"><div class="avatar ai">🤖</div><div class="bubble"><div class="dots"><span></span><span></span><span></span></div></div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const res = await puter.ai.chat(chatHistory);
+    document.getElementById(tid)?.remove();
+    const reply = typeof res === 'string' ? res : (res.message?.content || JSON.stringify(res));
+    appendMsg('ai', reply);
+    chatHistory.push({role:'assistant', content: reply});
+
+    // Auto-save chat
+    const title = chatHistory[0]?.content?.slice(0,40) || 'Chat';
+    const r = await fetch('/api/chats', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:currentChatId||undefined,title,messages:chatHistory})});
+    const d = await r.json();
+    currentChatId = d.id;
+    loadChatList();
+    logHistory('chat', 'message', msg.slice(0,100), reply.slice(0,100));
+    setStatus('Chat saved ✓');
+  } catch(e) {
+    document.getElementById(tid)?.remove();
+    appendMsg('ai', '⚠️ Error: ' + (e.message || JSON.stringify(e)));
+    setStatus('Error', false);
+  }
+  document.getElementById('chat-send').disabled = false;
+}
+
+function appendMsg(role, text) {
+  const msgs = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = `<div class="avatar ${role}">${role==='ai'?'🤖':'👤'}</div><div class="bubble">${escH(text)}</div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ═══════════════════════
+// CODE FIXER
+// ═══════════════════════
+function loadCFFile(input) {
+  const f = input.files[0]; if(!f) return;
+  cfFileName = f.name;
+  document.getElementById('cf-fname').textContent = f.name;
+  const extMap = {js:'JavaScript',py:'Python',html:'HTML',css:'CSS',ts:'TypeScript',jsx:'JavaScript',tsx:'TypeScript',java:'Java',cpp:'C++',php:'PHP'};
+  const ext = f.name.split('.').pop().toLowerCase();
+  const lang = extMap[ext];
+  if(lang) { document.getElementById('cf-lang').value = lang; document.getElementById('cf-badge').textContent = lang.slice(0,5).toUpperCase(); }
+  const fr = new FileReader(); fr.onload = e => { document.getElementById('cf-code').value = e.target.result; }; fr.readAsText(f);
+}
+
+async function runCF() {
+  const code = document.getElementById('cf-code').value.trim();
+  const lang = document.getElementById('cf-lang').value;
+  const desc = document.getElementById('cf-desc').value.trim();
+  if(!code) { alert('Paste some code first.'); return; }
+
+  const prompt = `You are an expert ${lang} developer. Fix ALL bugs and issues in this code.
+${desc ? `Context: ${desc}` : ''}
+Return: 1) Complete fixed code 2) List of what was fixed and why
+
+Code:
+\`\`\`${lang.toLowerCase()}
+${code}
+\`\`\``;
+
+  const out = document.getElementById('cf-out');
+  out.innerHTML = loaderHTML('Analyzing code…');
+  document.getElementById('cf-run').disabled = true;
+  setStatus('Fixing code…', true);
+
+  try {
+    const res = await puter.ai.chat(prompt);
+    cfResult = typeof res === 'string' ? res : (res.message?.content || JSON.stringify(res));
+    out.textContent = cfResult;
+    document.getElementById('cf-dl').classList.add('show');
+    document.getElementById('cf-save').classList.add('show');
+    setStatus('Done ✓');
+    logHistory('codefixer', 'fix-'+lang.toLowerCase(), code.slice(0,100), cfResult.slice(0,100), cfFileName);
+  } catch(e) {
+    out.textContent = 'Error: ' + (e.message||JSON.stringify(e));
+    setStatus('Error', false);
+  }
+  document.getElementById('cf-run').disabled = false;
+}
+
+function dlCF() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([cfResult],{type:'text/plain'}));
+  a.download = 'fixed_' + (cfFileName||'code.txt'); a.click();
+}
+
+async function saveCF() {
+  try {
+    const r = await fetch('/api/save-file', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:cfResult,filename:cfFileName||'fixed.txt',tool:'codefixer',originalFile:cfFileName})});
+    const d = await r.json();
+    if(d.success) { setStatus('Saved ✓'); alert('✅ Fixed code saved to:\n' + d.path); }
+  } catch(e) { alert('Save failed — is the server running?'); }
+}
+
+// ═══════════════════════
+// CSV ANALYZER
+// ═══════════════════════
+function loadCSV(input) {
+  const f = input.files[0]; if(!f) return;
+  document.getElementById('csv-fname').textContent = f.name;
+  const fr = new FileReader();
+  fr.onload = e => {
+    const lines = e.target.result.trim().split('\n');
+    csvHeaders = parseCSVLine(lines[0]);
+    csvData = lines.slice(1).map(l => parseCSVLine(l));
+    document.getElementById('csv-info').textContent = `${csvData.length} rows · ${csvHeaders.length} cols`;
+    renderCSVTable();
+    document.getElementById('csv-ask').disabled = false;
+    document.getElementById('csv-auto').disabled = false;
+  };
+  fr.readAsText(f);
+}
+
+function parseCSVLine(line) {
+  const res=[]; let cur='', inQ=false;
+  for(const c of line) { if(c==='"'){inQ=!inQ}else if(c===','&&!inQ){res.push(cur.trim());cur=''}else{cur+=c} }
+  res.push(cur.trim()); return res;
+}
+
+function renderCSVTable() {
+  const preview = csvData.slice(0,50);
+  let html = '<table class="csv-table"><thead><tr>' + csvHeaders.map(h=>`<th>${escH(h)}</th>`).join('') + '</tr></thead><tbody>';
+  preview.forEach(row => { html += '<tr>' + row.map(c=>`<td title="${escH(c)}">${escH(c)}</td>`).join('') + '</tr>'; });
+  html += '</tbody></table>';
+  document.getElementById('csv-tbl').innerHTML = html;
+}
+
+async function autoAnalyze() {
+  const sample = [csvHeaders.join(','), ...csvData.slice(0,20).map(r=>r.join(','))].join('\n');
+  const prompt = `Analyze this CSV (${csvData.length} rows, ${csvHeaders.length} cols):\n1. What the data contains\n2. Key statistics for numeric columns\n3. Notable patterns\n4. Data quality observations\n5. Top 3 insights\n\nData:\n${sample}`;
+
+  const out = document.getElementById('csv-out');
+  out.innerHTML = loaderHTML('Analyzing data…');
+  document.getElementById('csv-auto').disabled = true;
+  setStatus('Analyzing CSV…', true);
+
+  try {
+    const res = await puter.ai.chat(prompt);
+    csvResult = typeof res === 'string' ? res : (res.message?.content || JSON.stringify(res));
+    out.textContent = csvResult;
+    setStatus('Done ✓');
+    logHistory('csv', 'auto-analyze', `${csvData.length} rows`, csvResult.slice(0,100), document.getElementById('csv-fname').textContent);
+  } catch(e) { out.textContent = 'Error: '+(e.message||JSON.stringify(e)); setStatus('Error',false); }
+  document.getElementById('csv-auto').disabled = false;
+}
+
+async function askCSV() {
+  const q = document.getElementById('csv-q').value.trim(); if(!q) return;
+  const sample = [csvHeaders.join(','), ...csvData.slice(0,30).map(r=>r.join(','))].join('\n');
+  const prompt = `Given this CSV (${csvData.length} rows), answer:\n${q}\n\nData:\n${sample}`;
+
+  const out = document.getElementById('csv-out');
+  out.innerHTML = loaderHTML('Thinking…');
+  document.getElementById('csv-ask').disabled = true;
+  setStatus('Querying…', true);
+
+  try {
+    const res = await puter.ai.chat(prompt);
+    const text = typeof res === 'string' ? res : (res.message?.content || JSON.stringify(res));
+    out.textContent = `Q: ${q}\n\nA: ${text}`;
+    setStatus('Done ✓');
+    logHistory('csv', 'question', q, text.slice(0,100));
+    document.getElementById('csv-q').value = '';
+  } catch(e) { out.textContent='Error: '+(e.message||JSON.stringify(e)); setStatus('Error',false); }
+  document.getElementById('csv-ask').disabled = false;
+}
+
+// ═══════════════════════
+// HISTORY VIEW
+// ═══════════════════════
+async function loadHistory(filter='all') {
+  try {
+    const url = filter==='all' ? '/api/history?limit=100' : `/api/history?tool=${filter}&limit=100`;
+    const r = await fetch(url);
+    allHistory = await r.json();
+    renderHistory(allHistory);
+  } catch(e) {}
+}
+
+function renderHistory(entries) {
+  const list = document.getElementById('history-list');
+  if(!entries.length) { list.innerHTML='<div class="empty" style="height:200px"><div class="empty-icon">🕒</div><span>No history yet</span></div>'; return; }
+  const colors = {editor:'b1',chat:'b2',codefixer:'b3',csv:'b4'};
+  list.innerHTML = entries.map(h => `
+    <div class="h-entry">
+      <div class="h-top">
+        <span class="badge ${colors[h.tool]||'b1'} h-tool">${h.tool}</span>
+        <span class="h-op">${h.operation}</span>
+        ${h.filename?`<span class="h-file">📄 ${escH(h.filename)}</span>`:''}
+        <span class="h-time">${new Date(h.createdAt).toLocaleString()}</span>
+      </div>
+      <div class="h-preview">▶ ${escH(h.inputPreview||'')}</div>
+      ${h.outputPreview?`<div class="h-preview" style="color:var(--a2)">◀ ${escH(h.outputPreview)}</div>`:''}
+    </div>`).join('');
+}
+
+function filterHistory(filter, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  loadHistory(filter);
+}
+
+async function clearHistory() {
+  if(!confirm('Clear all history?')) return;
+  await fetch('/api/history', {method:'DELETE'});
+  loadHistory();
+}
+
+// ═══════════════════════
+// STATS MODAL
+// ═══════════════════════
+async function openStats() {
+  try {
+    const r = await fetch('/api/stats');
+    const d = await r.json();
+    document.getElementById('stat-grid').innerHTML = `
+      <div class="stat-box"><div class="stat-val">${d.totalChats}</div><div class="stat-lbl">💬 Saved Chats</div></div>
+      <div class="stat-box"><div class="stat-val">${d.totalMessages}</div><div class="stat-lbl">📨 Total Messages</div></div>
+      <div class="stat-box"><div class="stat-val">${d.totalSavedFiles}</div><div class="stat-lbl">💾 Auto-Saved Files</div></div>
+      <div class="stat-box"><div class="stat-val">${d.totalOperations}</div><div class="stat-lbl">⚡ AI Operations</div></div>
+      <div class="stat-box" style="grid-column:span 2"><div class="stat-val" style="font-size:13px">${JSON.stringify(d.byTool||{})}</div><div class="stat-lbl">By Tool</div></div>
+      <div class="stat-box" style="grid-column:span 2"><div class="stat-val" style="font-size:14px">${d.dbSize}</div><div class="stat-lbl">📦 Database Size</div></div>`;
+  } catch(e) { document.getElementById('stat-grid').innerHTML='<p style="color:var(--a3);font-size:12px">Server offline</p>'; }
+  document.getElementById('stats-modal').classList.add('open');
+}
+
+function closeStats() { document.getElementById('stats-modal').classList.remove('open'); }
+
+// ── Init ──
+checkServer();
+setInterval(checkServer, 30000);
+</script>
+</body>
+</html>
